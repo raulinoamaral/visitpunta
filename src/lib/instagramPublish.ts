@@ -71,7 +71,16 @@ async function buildContainer(auth: Credentials, { kind, caption, media }: Publi
     return createContainer(auth, { media_type: 'STORIES', ...mediaParam(media[0]) })
   }
   if (kind === POST_KINDS.REEL) {
-    return createContainer(auth, { media_type: 'REELS', video_url: media[0].url, share_to_feed: 'true', ...text })
+    // A reel's first video is the reel; an image next to it is its cover (otherwise Instagram takes the first frame)
+    const video = media.find((item) => item.isVideo) ?? media[0]
+    const cover = media.find((item) => !item.isVideo)
+    return createContainer(auth, {
+      media_type: 'REELS',
+      video_url: video.url,
+      share_to_feed: 'true',
+      ...(cover ? { cover_url: cover.url } : {}),
+      ...text,
+    })
   }
   if (media.length === 1) {
     return createContainer(auth, { image_url: media[0].url, ...text })
