@@ -120,7 +120,7 @@ export const InstagramPosts: CollectionConfig = {
       labels: { singular: 'Imagen', plural: 'Imágenes' },
       minRows: 1,
       maxRows: MAX_CAROUSEL,
-      admin: { description: 'Arrastrá para cambiar el orden. Post: de 1 a 10 imágenes. Reel: un video. Historia: una imagen o un video.' },
+      admin: { description: 'Arrastrá para cambiar el orden. Post: de 1 a 10 imágenes. Reel: un video y, opcional, una imagen de portada. Historia: una imagen o un video.' },
       fields: [{ name: 'file', type: 'upload', relationTo: 'instagram-media', required: true, label: 'Archivo' }],
     },
     {

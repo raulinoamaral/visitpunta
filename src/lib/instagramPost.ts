@@ -24,8 +24,9 @@ export async function assertPublishable(data: Publishable, req: PayloadRequest) 
   const videos = docs.filter((doc) => doc.mimeType?.startsWith('video/')).length
   const kind = data.kind as PostKind
 
-  if (kind === POST_KINDS.REEL && (ids.length !== 1 || videos !== 1)) {
-    throw new APIError('Un reel lleva un solo video.', 400)
+  // A reel is one video, plus optionally one image used as its cover
+  if (kind === POST_KINDS.REEL && (videos !== 1 || ids.length > 2)) {
+    throw new APIError('Un reel lleva un solo video y, si querés, una imagen de portada.', 400)
   }
   if (kind === POST_KINDS.STORY && ids.length !== 1) {
     throw new APIError('Una historia lleva una sola imagen o un solo video.', 400)
