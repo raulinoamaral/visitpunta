@@ -40,27 +40,34 @@ function entries(urls: Partial<Record<Locale, string>>, lastModified: Date, prio
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const payload = await getPayload({ config })
-  const now = new Date()
-
-  const staticPages = [
-    ...entries(Object.fromEntries(LOCALES.map((l) => [l, localePath(l)])), now, 1, 'weekly'),
-    ...Object.values(SECTION_SLUGS).flatMap((slugs) =>
-      entries(Object.fromEntries(LOCALES.map((l) => [l, localePath(l, slugs[l])])), now, 0.9, 'weekly'),
-    ),
-  ]
-
   const collections: Collection[] = ['destinations', 'places', 'experiences', 'articles']
-  const documentPages = await Promise.all(
+  const results = await Promise.all(
     collections.map(async (collection) => {
       const { docs } = await payload.find({ collection, locale: 'all', limit: 500, depth: 0, pagination: false })
-      return (docs as unknown as LocalizedDoc[]).flatMap((doc) => {
-        const urls = Object.fromEntries(
-          LOCALES.filter((l) => doc.published?.[l] && doc.slug?.[l]).map((l) => [l, localePath(l, doc.slug![l]!)]),
-        ) as Partial<Record<Locale, string>>
-        return entries(urls, new Date(doc.updatedAt), PRIORITY[collection], 'monthly')
-      })
+      return { collection, docs: docs as unknown as LocalizedDoc[] }
     }),
   )
 
-  return [...staticPages, ...documentPages.flat()]
+  const documentPages = results.flatMap(({ collection, docs }) =>
+    docs.flatMap((doc) => {
+      const urls = Object.fromEntries(
+        LOCALES.filter((l) => doc.published?.[l] && doc.slug?.[l]).map((l) => [l, localePath(l, doc.slug![l]!)]),
+      ) as Partial<Record<Locale, string>>
+      return entries(urls, new Date(doc.updatedAt), PRIORITY[collection], 'monthly')
+    }),
+  )
+
+  // The home and the sections list content from every collection: they change when that content does,
+  // so they take the date of the latest edit instead of "now" (which search engines learn to ignore)
+  const lastContentChange = new Date(
+    Math.max(0, ...results.flatMap(({ docs }) => docs.map((doc) => new Date(doc.updatedAt).getTime()))),
+  )
+  const staticPages = [
+    ...entries(Object.fromEntries(LOCALES.map((l) => [l, localePath(l)])), lastContentChange, 1, 'weekly'),
+    ...Object.values(SECTION_SLUGS).flatMap((slugs) =>
+      entries(Object.fromEntries(LOCALES.map((l) => [l, localePath(l, slugs[l])])), lastContentChange, 0.9, 'weekly'),
+    ),
+  ]
+
+  return [...staticPages, ...documentPages]
 }
