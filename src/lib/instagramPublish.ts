@@ -9,7 +9,8 @@ import { ACCOUNTS, POST_KINDS, type AccountHandle, type PostKind } from './insta
 
 const API = 'https://graph.facebook.com/v23.0'
 const POLL_INTERVAL_MS = 5000
-const POLL_ATTEMPTS = 60 // videos can take a few minutes to process
+const POLL_ATTEMPTS = 180 // up to 15 minutes: a reel took more than 5 to process (3/12/2026)
+const PUBLISH_CHECK_DELAY_MS = 10000
 
 export type PublishMedia = { url: string; isVideo: boolean }
 export type PublishInput = { account: AccountHandle; kind: PostKind; caption?: string | null; media: PublishMedia[] }
@@ -32,8 +33,16 @@ async function call(auth: Credentials, method: 'GET' | 'POST', pathname: string,
   // Never cached: Next.js caches server fetches, and a cached "IN_PROGRESS" status would repeat forever
   const res = await fetch(url, method === 'POST' ? { method, body, cache: 'no-store' } : { cache: 'no-store' })
   const json = await res.json()
-  if (json.error) throw new Error(json.error.error_user_msg || json.error.message)
+  if (json.error) throw new Error(describeError(json.error))
   return json
+}
+
+type GraphError = { message?: string; error_user_msg?: string; code?: number; error_subcode?: number }
+
+// The readable text for the admin, plus Instagram's code and technical message to know which step failed
+function describeError({ message, error_user_msg: userMessage, code, error_subcode: subcode }: GraphError) {
+  const detail = [code && `código ${code}`, subcode && `subcódigo ${subcode}`, message].filter(Boolean).join(', ')
+  return userMessage ? `${userMessage} (${detail})` : detail || 'Error desconocido de Instagram'
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -95,13 +104,43 @@ async function buildContainer(auth: Credentials, { kind, caption, media }: Publi
   return createContainer(auth, { media_type: 'CAROUSEL', children: children.join(','), ...text })
 }
 
+/**
+ * Instagram sometimes answers media_publish with an error ("Restringimos ciertas actividades…")
+ * although the post went out (3/12/2026). Before calling it a failure, look for it among the
+ * account's latest posts: same caption, published after the attempt started.
+ */
+async function findJustPublished(auth: Credentials, caption: string, since: number) {
+  await wait(PUBLISH_CHECK_DELAY_MS)
+  const { data } = await call(auth, 'GET', `${auth.userId}/media`, { fields: 'id,caption,timestamp', limit: '5' })
+  const items = (data ?? []) as { id: string; caption?: string; timestamp: string }[]
+  const match = items.find((item) => (item.caption ?? '').trim() === caption && new Date(item.timestamp).getTime() >= since)
+  return match?.id ?? null
+}
+
+async function publishContainer(auth: Credentials, containerId: string, input: PublishInput) {
+  // A minute of margin for the difference between this server's clock and Instagram's
+  const since = Date.now() - 60000
+  try {
+    const { id } = await call(auth, 'POST', `${auth.userId}/media_publish`, { creation_id: containerId })
+    return id as string
+  } catch (error) {
+    const caption = input.caption?.trim()
+    // Stories have no caption and do not show in the media list, so they cannot be checked
+    if (!caption || input.kind === POST_KINDS.STORY) throw error
+    const found = await findJustPublished(auth, caption, since).catch(() => null)
+    if (!found) throw error
+    console.warn(`Instagram: media_publish failed but the post is on the account (${found}): ${error instanceof Error ? error.message : error}`)
+    return found
+  }
+}
+
 export async function publishToInstagram(input: PublishInput): Promise<PublishResult> {
   if (input.media.length === 0) throw new Error('La pieza no tiene archivos.')
   const auth = credentials(input.account)
 
   const containerId = await buildContainer(auth, input)
   await waitUntilReady(auth, containerId)
-  const { id: mediaId } = await call(auth, 'POST', `${auth.userId}/media_publish`, { creation_id: containerId })
+  const mediaId = await publishContainer(auth, containerId, input)
 
   // Stories have no permalink; a failure here must not mark a published piece as failed
   let permalink: string | null = null

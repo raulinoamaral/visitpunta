@@ -6,6 +6,9 @@ export const INSTAGRAM_QUEUE = 'instagram'
 // Seconds field first: second 0 of every 10th minute
 export const INSTAGRAM_CRON = '0 */10 * * * *'
 
+// A piece more than this late is not published on its own (a stopped clock once posted at midnight)
+const MAX_DELAY_MS = 2 * 60 * 60 * 1000
+
 // A run that has been "processing" this long was cut off (a deploy restarts the server mid-run)
 const STALE_MS = 30 * 60 * 1000
 
@@ -47,7 +50,7 @@ const clearStaleRuns: BeforeSchedule = async (args) => {
 }
 
 /**
- * Every 10 minutes: publishes the approved pieces whose time has come.
+ * Every 10 minutes: publishes the approved pieces whose time has come (up to 2 hours late).
  * Each piece goes through publishPost (marked "publishing" first, then "published" or "failed").
  */
 export const publishInstagramTask: TaskConfig<{ input: Record<string, never>; output: { published: number } }> = {
@@ -68,7 +71,20 @@ export const publishInstagramTask: TaskConfig<{ input: Record<string, never>; ou
     })
 
     let published = 0
+    const tooLateBefore = Date.now() - MAX_DELAY_MS
     for (const post of docs) {
+      if (new Date(post.scheduledAt).getTime() < tooLateBefore) {
+        await payload.update({
+          collection: 'instagram-posts',
+          id: post.id,
+          data: {
+            status: POST_STATUS.FAILED,
+            result: { error: 'No salió a su hora y pasaron más de 2 horas. Elegí otra hora y aprobala de nuevo, o usá "Publicar ahora".' },
+          },
+        })
+        payload.logger.warn(`Instagram: piece ${post.id} skipped, more than 2 hours late`)
+        continue
+      }
       const result = await publishPost(payload, post)
       if (result.published) published++
     }
