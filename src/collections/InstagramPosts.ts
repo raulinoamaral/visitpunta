@@ -38,7 +38,8 @@ const publishNowEndpoint: Endpoint = {
     // The calendar shows it on the day it actually went out
     await req.payload.update({ collection: 'instagram-posts', id: post.id, data: { scheduledAt: new Date().toISOString() } })
     const result = await publishPost(req.payload, post)
-    return Response.json(result, { status: result.published ? 200 : 502 })
+    // 202: Instagram is still processing the video; the clock publishes it within minutes
+    return Response.json(result, { status: result.published ? 200 : result.pending ? 202 : 502 })
   },
 }
 
@@ -161,6 +162,9 @@ export const InstagramPosts: CollectionConfig = {
         { name: 'permalink', type: 'text', label: 'Link en Instagram' },
         { name: 'mediaId', type: 'text', label: 'ID en Instagram' },
         { name: 'error', type: 'textarea', label: 'Error' },
+        // The container Instagram is processing, checked by the clock until it can be published
+        { name: 'containerId', type: 'text', label: 'Contenedor en Instagram' },
+        { name: 'containerAt', type: 'date', label: 'Enviado a Instagram', admin: { date: { pickerAppearance: 'dayAndTime' } } },
       ],
     },
   ],

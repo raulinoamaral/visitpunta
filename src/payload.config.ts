@@ -18,7 +18,7 @@ import { Placements } from './collections/Placements'
 import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
 import { Home } from './globals/Home'
-import { INSTAGRAM_CRON, INSTAGRAM_QUEUE, publishInstagramTask } from './jobs/publishInstagram'
+import { publishInstagramTask } from './jobs/publishInstagram'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -68,10 +68,8 @@ export default buildConfig({
   collections: [Users, Media, Places, Tags, Articles, Destinations, Pages, Experiences, InstagramPosts, InstagramMedia, Placements],
   globals: [Home],
   jobs: {
+    // The publishing clock is ours (startInstagramClock, started at server boot), not Payload's autoRun
     tasks: [publishInstagramTask],
-    // Only the production server starts the clock: a local `next dev` on the same database
-    // must never queue or publish anything (gate autoRun itself: schedules are queued before shouldAutoRun runs)
-    autoRun: () => (process.env.INSTAGRAM_PUBLISH === 'true' ? [{ cron: INSTAGRAM_CRON, queue: INSTAGRAM_QUEUE }] : []),
   },
   localization: {
     locales: [
@@ -90,6 +88,12 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URI || '',
+      // Neon drops idle connections when its compute sleeps: close them first, and never wait forever
+      // on a dead one (a hung query once stopped the publishing clock)
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 15000,
+      keepAlive: true,
+      query_timeout: 60000,
     },
     // Schema changes always go through migrations, in dev and production
     push: false,

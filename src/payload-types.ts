@@ -109,11 +109,9 @@ export interface Config {
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('es' | 'pt') | ('es' | 'pt')[];
   globals: {
     home: Home;
-    'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
-    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: 'es' | 'pt';
   widgets: {
@@ -687,7 +685,7 @@ export interface InstagramPost {
    */
   caption?: string | null;
   /**
-   * Arrastrá para cambiar el orden. Post: de 1 a 10 imágenes. Reel: un video. Historia: una imagen o un video.
+   * Arrastrá para cambiar el orden. Post: de 1 a 10 imágenes. Reel: un video y, opcional, una imagen de portada. Historia: una imagen o un video.
    */
   media?:
     | {
@@ -713,6 +711,8 @@ export interface InstagramPost {
     permalink?: string | null;
     mediaId?: string | null;
     error?: string | null;
+    containerId?: string | null;
+    containerAt?: string | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -908,15 +908,6 @@ export interface PayloadJob {
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
-  meta?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1355,6 +1346,8 @@ export interface InstagramPostsSelect<T extends boolean = true> {
         permalink?: T;
         mediaId?: T;
         error?: T;
+        containerId?: T;
+        containerAt?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -1431,7 +1424,6 @@ export interface PayloadJobsSelect<T extends boolean = true> {
   queue?: T;
   waitUntil?: T;
   processing?: T;
-  meta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1485,39 +1477,11 @@ export interface Home {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-jobs-stats".
- */
-export interface PayloadJobsStat {
-  id: number;
-  stats?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home_select".
  */
 export interface HomeSelect<T extends boolean = true> {
   heroCaption?: T;
   spotlightQuote?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-jobs-stats_select".
- */
-export interface PayloadJobsStatsSelect<T extends boolean = true> {
-  stats?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
