@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
 import { Articles } from './collections/Articles'
+import { Events } from './collections/Events'
 import { Experiences } from './collections/Experiences'
 import { InstagramMedia } from './collections/InstagramMedia'
 import { InstagramPosts } from './collections/InstagramPosts'
@@ -17,6 +18,7 @@ import { Places } from './collections/Places'
 import { Placements } from './collections/Placements'
 import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
+import { Venues } from './collections/Venues'
 import { Home } from './globals/Home'
 import { publishInstagramTask } from './jobs/publishInstagram'
 
@@ -65,7 +67,7 @@ export default buildConfig({
       },
     }),
   ],
-  collections: [Users, Media, Places, Tags, Articles, Destinations, Pages, Experiences, InstagramPosts, InstagramMedia, Placements],
+  collections: [Users, Media, Places, Tags, Articles, Destinations, Pages, Experiences, Events, Venues, InstagramPosts, InstagramMedia, Placements],
   globals: [Home],
   jobs: {
     // The publishing clock is ours (startInstagramClock, started at server boot), not Payload's autoRun

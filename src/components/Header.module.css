@@ -88,6 +88,12 @@
   color: var(--color-blue);
 }
 
+/* Pages with a bar that sticks under the header (agenda filters): white header, so the list
+   does not show through it while scrolling */
+:global(body:has([data-sticky-filters])) .header {
+  background-color: #fff;
+}
+
 @media (max-width: 768px) {
   /* Same header, anchored at the bottom of the screen, near the thumb */
   .header {

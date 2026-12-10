@@ -1,0 +1,72 @@
+.band {
+  background: #f6f5f2;
+  padding: 5rem var(--page-gutter);
+}
+
+.inner {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+}
+
+.label {
+  display: block;
+  margin-bottom: 0.9rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #999;
+}
+
+.name {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--color-blue);
+}
+
+.text {
+  margin-top: 1.2rem;
+  font-family: var(--font-playfair);
+  font-style: italic;
+  font-size: 1.15rem;
+  line-height: 1.6;
+  color: #555;
+}
+
+.notes {
+  display: grid;
+  gap: 2rem;
+  align-content: start;
+}
+
+.noteTitle {
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.8rem;
+  border-bottom: 1px solid #d9d9d9;
+  font-family: var(--font-inter);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-blue);
+}
+
+.noteText {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: #444;
+}
+
+@media (max-width: 768px) {
+  .band {
+    padding: 3.5rem var(--page-gutter);
+  }
+
+  .inner {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}

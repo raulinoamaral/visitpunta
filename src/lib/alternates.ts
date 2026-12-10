@@ -11,7 +11,7 @@ type LocalizedDoc = {
 
 /** URL of a document in every language where it is published. */
 export async function documentAlternates(
-  collection: 'articles' | 'experiences' | 'places' | 'destinations',
+  collection: 'articles' | 'experiences' | 'places' | 'destinations' | 'events',
   id: number,
 ): Promise<Partial<Record<Locale, string>>> {
   const payload = await getPayload({ config })

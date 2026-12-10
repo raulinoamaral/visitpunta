@@ -34,6 +34,7 @@ import styles from './page.module.css'
 import articleStyles from './article.module.css'
 import expStyles from './experience.module.css'
 import ZonePage from './ZonePage'
+import EventPage from './EventPage'
 import ArticleHeader from '@/components/article/ArticleHeader'
 import CardGrid from '@/components/sections/CardGrid'
 import Section from '@/components/sections/Section'
@@ -68,7 +69,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const payload = await getPayload({ config })
 
   async function buildMeta(
-    collection: 'places' | 'articles' | 'experiences' | 'destinations',
+    collection: 'places' | 'articles' | 'experiences' | 'destinations' | 'events',
     id: number,
     title: string,
     description?: string,
@@ -84,6 +85,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       meta.twitter = { card: 'summary_large_image', title, description, images: [imageUrl] }
     }
     return meta
+  }
+
+  // Events with a page of their own come first: they can take over the address of an older note
+  const { docs: events } = await payload.find({
+    collection: 'events',
+    locale,
+    where: { and: [bySlug(slug), { hasPage: { equals: true } }] },
+    depth: 1,
+    limit: 1,
+  })
+  if (events[0]) {
+    const title = `${events[0].seoTitle || events[0].title}`
+    const description = events[0].seoDescription || events[0].tagline || undefined
+    const image = (events[0].heroImage as any)?.url
+    return buildMeta('events', events[0].id, title, description, image)
   }
 
   const { docs: places } = await payload.find({
@@ -161,6 +177,16 @@ export default async function SlugPage({ params }: Props) {
   const t = getDictionary(locale)
   const href = (docSlug: string) => localePath(locale, docSlug)
   const payload = await getPayload({ config })
+
+  // ── Events with a page of their own ─────────────────────
+  const { docs: eventDocs } = await payload.find({
+    collection: 'events',
+    locale,
+    where: { and: [bySlug(slug), { hasPage: { equals: true } }] },
+    depth: 3,
+    limit: 1,
+  })
+  if (eventDocs[0]) return <EventPage event={eventDocs[0]} locale={locale} payload={payload} />
 
   // ── Try place first ───────────────────────────────────────
   const { docs: placeDocs } = await payload.find({

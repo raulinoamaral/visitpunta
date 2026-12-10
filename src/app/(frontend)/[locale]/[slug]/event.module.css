@@ -1,0 +1,17 @@
+/* Past, postponed or cancelled: one quiet line under the title */
+.notice {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 1rem 2rem;
+  background: #f6f5f2;
+  font-family: var(--font-playfair);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: #555;
+}
+
+@media (max-width: 768px) {
+  .notice {
+    padding: 1rem 1.25rem;
+  }
+}

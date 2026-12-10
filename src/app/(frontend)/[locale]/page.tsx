@@ -3,12 +3,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
+import HomeAgenda from '@/components/agenda/HomeAgenda'
+import { toAgendaEvent, upcomingEvents } from '@/lib/events'
 import config from '@payload-config'
 import HomeHero from '@/components/HomeHero'
 import JsonLd from '@/components/JsonLd'
 import Reveal from '@/components/Reveal'
 import ScrollDrag from '@/components/ScrollDrag'
-import { isLocale, localePath } from '@/i18n/config'
+import { HTML_LANG, isLocale, localePath } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { sectionHref } from '@/i18n/routes'
 import { alternatesMetadata, staticAlternates } from '@/lib/alternates'
@@ -53,6 +55,8 @@ export default async function Home({ params }: Props) {
   const labels = t.home
   const payload = await getPayload({ config })
   const { heroCaption, spotlightQuote, season, stay, spotlight, eat, coffee, todo, zones, notes } = await getHomeContent(payload, locale)
+  // The next days with something on, for the agenda section
+  const agenda = (await upcomingEvents(payload, locale, 40)).map((event) => toAgendaEvent(event, locale))
 
   const Head = ({ title, line, href, link }: { title: string; line?: string; href?: string; link?: string }) => (
     <Reveal>
@@ -111,6 +115,13 @@ export default async function Home({ params }: Props) {
           </div>
         </section>
       )}
+
+      <HomeAgenda
+        events={agenda}
+        agendaHref={sectionHref('agenda', locale)}
+        labels={{ title: t.agenda.homeTitle, titleWeek: t.agenda.homeTitleWeek, line: t.agenda.homeLine, more: t.event.fullAgenda }}
+        lang={HTML_LANG[locale]}
+      />
 
       {stay.length > 0 && (
         <section className={`${styles.section} ${styles.bleedRight}`}>

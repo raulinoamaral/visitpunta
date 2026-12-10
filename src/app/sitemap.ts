@@ -9,19 +9,23 @@ export const revalidate = 300
 
 const BASE_URL = 'https://visitpunta.com'
 
-type Collection = 'destinations' | 'places' | 'experiences' | 'articles'
+type Collection = 'destinations' | 'places' | 'experiences' | 'articles' | 'events'
 
 const PRIORITY: Record<Collection, number> = {
   destinations: 0.9,
   places: 0.8,
   experiences: 0.8,
   articles: 0.7,
+  // Dated pages people search for in the weeks before: as important as places
+  events: 0.8,
 }
 
 type LocalizedDoc = {
   updatedAt: string
   slug?: Record<string, string | null | undefined>
   published?: Record<string, boolean | null | undefined>
+  /** Events: only those with a page of their own have a URL */
+  hasPage?: boolean | null
 }
 
 /** One entry per language a page exists in, each listing all its language versions. */
@@ -40,7 +44,7 @@ function entries(urls: Partial<Record<Locale, string>>, lastModified: Date, prio
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const payload = await getPayload({ config })
-  const collections: Collection[] = ['destinations', 'places', 'experiences', 'articles']
+  const collections: Collection[] = ['destinations', 'places', 'experiences', 'articles', 'events']
   const results = await Promise.all(
     collections.map(async (collection) => {
       const { docs } = await payload.find({ collection, locale: 'all', limit: 500, depth: 0, pagination: false })
@@ -50,6 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const documentPages = results.flatMap(({ collection, docs }) =>
     docs.flatMap((doc) => {
+      if (collection === 'events' && !doc.hasPage) return []
       const urls = Object.fromEntries(
         LOCALES.filter((l) => doc.published?.[l] && doc.slug?.[l]).map((l) => [l, localePath(l, doc.slug![l]!)]),
       ) as Partial<Record<Locale, string>>

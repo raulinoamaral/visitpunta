@@ -75,6 +75,8 @@ export interface Config {
     destinations: Destination;
     pages: Page;
     experiences: Experience;
+    events: Event;
+    venues: Venue;
     'instagram-posts': InstagramPost;
     'instagram-media': InstagramMedia;
     placements: Placement;
@@ -94,6 +96,8 @@ export interface Config {
     destinations: DestinationsSelect<false> | DestinationsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     experiences: ExperiencesSelect<false> | ExperiencesSelect<true>;
+    events: EventsSelect<false> | EventsSelect<true>;
+    venues: VenuesSelect<false> | VenuesSelect<true>;
     'instagram-posts': InstagramPostsSelect<false> | InstagramPostsSelect<true>;
     'instagram-media': InstagramMediaSelect<false> | InstagramMediaSelect<true>;
     placements: PlacementsSelect<false> | PlacementsSelect<true>;
@@ -666,6 +670,148 @@ export interface Page {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events".
+ */
+export interface Event {
+  id: number;
+  title: string;
+  slug: string;
+  type: 'fiestas' | 'recitales' | 'arte' | 'deportes' | 'gastronomia';
+  published?: boolean | null;
+  /**
+   * Solo los eventos grandes. Los demás aparecen en la agenda con su link de entradas.
+   */
+  hasPage?: boolean | null;
+  status?: ('scheduled' | 'postponed' | 'cancelled') | null;
+  date: string;
+  /**
+   * HH:MM. Vacío si no se anunció.
+   */
+  startTime?: string | null;
+  /**
+   * HH:MM, puede ser del día siguiente.
+   */
+  endTime?: string | null;
+  venue: number | Venue;
+  /**
+   * Primero el principal.
+   */
+  performers?: string[] | null;
+  organizer?: string | null;
+  /**
+   * Ej.: "Mayores de 18".
+   */
+  ageLimit?: string | null;
+  ticketsUrl?: string | null;
+  /**
+   * Passline, Entraste…
+   */
+  ticketsSeller?: string | null;
+  /**
+   * Opcional, sin precios: "La general sirve para entrar hasta las 19:30".
+   */
+  ticketsNote?: string | null;
+  /**
+   * La línea bajo el título.
+   */
+  tagline?: string | null;
+  heroImage?: (number | null) | Media;
+  layout?:
+    | (
+        | {
+            content: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'textBlock';
+          }
+        | {
+            images: {
+              image: number | Media;
+              caption?: string | null;
+              id?: string | null;
+            }[];
+            variant?: ('inline' | 'breakout' | 'bleed') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'mediaBlock';
+          }
+        | {
+            /**
+             * El texto de la cita.
+             */
+            text: string;
+            /**
+             * Autor o fuente (opcional).
+             */
+            attribution?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'quoteBlock';
+          }
+      )[]
+    | null;
+  /**
+   * Si el evento ya tiene una nota propia, la agenda lleva ahí.
+   */
+  note?: (number | null) | Article;
+  /**
+   * Dónde se confirmó (ticketera, productora).
+   */
+  source?: string | null;
+  verifiedAt?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "venues".
+ */
+export interface Venue {
+  id: number;
+  name: string;
+  /**
+   * Zona que se muestra junto al nombre: La Barra, Manantiales, Playa Brava…
+   */
+  zone?: string | null;
+  /**
+   * Dirección o referencia, para Google (datos estructurados).
+   */
+  address?: string | null;
+  /**
+   * Qué es el lugar, en una o dos frases.
+   */
+  description?: string | null;
+  howToGet?: string | null;
+  howToReturn?: string | null;
+  /**
+   * Hoteles que se muestran en los eventos de este lugar (dos funcionan bien).
+   */
+  nearbyStays?: (number | Place)[] | null;
+  /**
+   * Restaurantes que se muestran en los eventos de este lugar (tres funcionan bien).
+   */
+  nearbyEats?: (number | Place)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Solo se publica lo aprobado, a la hora indicada.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -949,6 +1095,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'experiences';
         value: number | Experience;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'venues';
+        value: number | Venue;
       } | null)
     | ({
         relationTo: 'instagram-posts';
@@ -1316,6 +1470,86 @@ export interface ExperiencesSelect<T extends boolean = true> {
   related?: T;
   seoTitle?: T;
   seoDescription?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events_select".
+ */
+export interface EventsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  type?: T;
+  published?: T;
+  hasPage?: T;
+  status?: T;
+  date?: T;
+  startTime?: T;
+  endTime?: T;
+  venue?: T;
+  performers?: T;
+  organizer?: T;
+  ageLimit?: T;
+  ticketsUrl?: T;
+  ticketsSeller?: T;
+  ticketsNote?: T;
+  tagline?: T;
+  heroImage?: T;
+  layout?:
+    | T
+    | {
+        textBlock?:
+          | T
+          | {
+              content?: T;
+              id?: T;
+              blockName?: T;
+            };
+        mediaBlock?:
+          | T
+          | {
+              images?:
+                | T
+                | {
+                    image?: T;
+                    caption?: T;
+                    id?: T;
+                  };
+              variant?: T;
+              id?: T;
+              blockName?: T;
+            };
+        quoteBlock?:
+          | T
+          | {
+              text?: T;
+              attribution?: T;
+              id?: T;
+              blockName?: T;
+            };
+      };
+  note?: T;
+  source?: T;
+  verifiedAt?: T;
+  seoTitle?: T;
+  seoDescription?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "venues_select".
+ */
+export interface VenuesSelect<T extends boolean = true> {
+  name?: T;
+  zone?: T;
+  address?: T;
+  description?: T;
+  howToGet?: T;
+  howToReturn?: T;
+  nearbyStays?: T;
+  nearbyEats?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -10,6 +10,8 @@ export const SECTION_SLUGS = {
   explore: { es: 'recorridos', pt: 'passeios' },
   // Index of every article; linked only from the home, not from the menu
   notes: { es: 'notas', pt: 'leituras' },
+  // Every event worth knowing, day by day
+  agenda: { es: 'agenda', pt: 'agenda' },
 } as const satisfies Record<string, Record<Locale, string>>
 
 export type SectionKey = keyof typeof SECTION_SLUGS

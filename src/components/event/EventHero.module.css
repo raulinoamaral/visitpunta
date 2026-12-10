@@ -1,0 +1,58 @@
+/* No photo: the text alone, with room for the fixed header */
+.plain {
+  padding-top: 6rem;
+}
+
+/* Vertical photo: half the screen for the photo, the other half for the text */
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.photo {
+  position: relative;
+  min-height: 100vh;
+}
+
+/* Portraits keep the head in view when the photo is cropped */
+.image {
+  object-fit: cover;
+  object-position: center 25%;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 7rem 0 3rem;
+}
+
+/* The blocks inside are built for a centered column: here they take the column they are given */
+.text > * {
+  max-width: 34rem;
+  margin-left: 0;
+  margin-right: 0;
+  border-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .split {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .photo {
+    min-height: 0;
+    aspect-ratio: 4 / 5;
+  }
+
+  .text {
+    padding: 0 0 1.5rem;
+  }
+
+  .text > * {
+    max-width: none;
+  }
+}

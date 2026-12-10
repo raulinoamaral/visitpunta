@@ -1,0 +1,44 @@
+.share {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 1.2rem 2rem 0;
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+}
+
+.label {
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #999;
+}
+
+.button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-inter);
+  font-size: 0.9rem;
+  color: var(--color-blue);
+  cursor: pointer;
+}
+
+.button:hover {
+  color: var(--color-pink);
+}
+
+@media (max-width: 768px) {
+  .share {
+    padding: 1rem 1.25rem 0;
+  }
+
+  /* On phones it is the only action: a full outlined button, easy to hit with the thumb */
+  .share .button:only-child {
+    width: 100%;
+    padding: 0.8rem;
+    border: 1px solid var(--color-blue);
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+  }
+}

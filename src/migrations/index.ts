@@ -7,6 +7,7 @@ import * as migration_20261125_002948_zone_page_fields from './20261125_002948_z
 import * as migration_20261125_004141_placements from './20261125_004141_placements';
 import * as migration_20261125_011134_remove_old_featuring from './20261125_011134_remove_old_featuring';
 import * as migration_20261207_032859_instagram_container from './20261207_032859_instagram_container';
+import * as migration_20261210_172021_events_agenda from './20261210_172021_events_agenda';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261207_032859_instagram_container.up,
     down: migration_20261207_032859_instagram_container.down,
-    name: '20261207_032859_instagram_container'
+    name: '20261207_032859_instagram_container',
+  },
+  {
+    up: migration_20261210_172021_events_agenda.up,
+    down: migration_20261210_172021_events_agenda.down,
+    name: '20261210_172021_events_agenda'
   },
 ];
