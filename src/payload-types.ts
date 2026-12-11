@@ -686,6 +686,10 @@ export interface Event {
   status?: ('scheduled' | 'postponed' | 'cancelled') | null;
   date: string;
   /**
+   * Solo si dura varios días (ferias, torneos, festivales).
+   */
+  endDate?: string | null;
+  /**
    * HH:MM. Vacío si no se anunció.
    */
   startTime?: string | null;
@@ -794,6 +798,18 @@ export interface Venue {
    * Dirección o referencia, para Google (datos estructurados).
    */
   address?: string | null;
+  /**
+   * Si el lugar ya tiene ficha (La Huella, MACA…), el nombre en los eventos lleva ahí.
+   */
+  page?:
+    | ({
+        relationTo: 'places';
+        value: number | Place;
+      } | null)
+    | ({
+        relationTo: 'experiences';
+        value: number | Experience;
+      } | null);
   /**
    * Qué es el lugar, en una o dos frases.
    */
@@ -1485,6 +1501,7 @@ export interface EventsSelect<T extends boolean = true> {
   hasPage?: T;
   status?: T;
   date?: T;
+  endDate?: T;
   startTime?: T;
   endTime?: T;
   venue?: T;
@@ -1545,6 +1562,7 @@ export interface VenuesSelect<T extends boolean = true> {
   name?: T;
   zone?: T;
   address?: T;
+  page?: T;
   description?: T;
   howToGet?: T;
   howToReturn?: T;

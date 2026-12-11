@@ -17,7 +17,7 @@ import { HTML_LANG, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { sectionHref } from '@/i18n/routes'
 import { EVENT_STATUS } from '@/lib/constants'
-import { eventDay, eventHref, eventSchema, ticketsLink } from '@/lib/events'
+import { eventDay, eventHref, eventSchema, ticketsLink, venuePageHref } from '@/lib/events'
 import { isPublishedDoc, PUBLISHED } from '@/lib/published'
 import { toSectionItems } from '@/lib/sectionItems'
 import { breadcrumbSchema } from '@/lib/structuredData'
@@ -36,10 +36,18 @@ export default async function EventPage({ event, locale, payload }: Props) {
   const venue = typeof event.venue === 'object' ? event.venue : null
   const day = eventDay(event.date)
   const dayDate = new Date(`${day}T12:00:00Z`)
-  const dateText = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-    .format(dayDate)
-    .replace(',', '')
+  const lastDay = event.endDate ? eventDay(event.endDate) : day
+  const dayMonth = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  // One day: "Sábado 10 de enero". Several: "Del 5 al 8 de enero"
+  const dateText =
+    lastDay > day
+      ? fill(e.days, {
+          start: day.slice(0, 7) === lastDay.slice(0, 7) ? String(Number(day.slice(8))) : dayMonth.format(dayDate),
+          end: dayMonth.format(new Date(`${lastDay}T12:00:00Z`)),
+        })
+      : new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(dayDate).replace(',', '')
   const dateLabel = dateText.charAt(0).toUpperCase() + dateText.slice(1)
+  const venueHref = venuePageHref(venue, locale)
   const timeText = event.startTime
     ? event.endTime
       ? fill(e.fromTo, { start: event.startTime, end: event.endTime })
@@ -48,25 +56,39 @@ export default async function EventPage({ event, locale, payload }: Props) {
 
   const facts: EventFact[] = [
     { label: e.when, value: dateLabel, detail: timeText },
-    ...(venue ? [{ label: e.where, value: venue.name, detail: venue.zone || undefined }] : []),
+    ...(venue ? [{ label: e.where, value: venue.name, detail: venue.zone || undefined, href: venueHref }] : []),
     ...(event.ticketsUrl
-      ? [{ label: e.tickets, value: event.ticketsSeller || e.tickets, href: ticketsLink(event.ticketsUrl), detail: event.ticketsNote || undefined }]
+      ? [
+          {
+            label: e.tickets,
+            value: event.ticketsSeller || e.tickets,
+            href: ticketsLink(event.ticketsUrl),
+            external: true,
+            detail: event.ticketsNote || undefined,
+          },
+        ]
       : []),
     ...(event.ageLimit ? [{ label: e.age, value: event.ageLimit }] : []),
   ]
 
-  const past = day < todayInUruguay()
+  const past = lastDay < todayInUruguay()
   const notice = past ? e.past : event.status === EVENT_STATUS.POSTPONED ? e.postponed : event.status === EVENT_STATUS.CANCELLED ? e.cancelled : null
 
-  // Other events the same day, anywhere: the reader is choosing a night
-  const { docs: sameDayDocs } = await payload.find({
-    collection: 'events',
-    locale,
-    where: { and: [PUBLISHED, { date: { equals: event.date } }, { id: { not_equals: event.id } }] },
-    depth: 1,
-    limit: 6,
-    sort: 'startTime',
-  })
+  // Other events the same day, anywhere: the reader is choosing a night. Not for fairs and
+  // tournaments of several days, where "that same day" means little
+  const sameDayDocs =
+    lastDay > day
+      ? []
+      : (
+          await payload.find({
+            collection: 'events',
+            locale,
+            where: { and: [PUBLISHED, { date: { equals: event.date } }, { id: { not_equals: event.id } }] },
+            depth: 1,
+            limit: 6,
+            sort: 'startTime',
+          })
+        ).docs
 
   const stays = (venue?.nearbyStays ?? []).filter(isPublishedDoc)
   const eats = (venue?.nearbyEats ?? []).filter(isPublishedDoc)
@@ -130,6 +152,7 @@ export default async function EventPage({ event, locale, payload }: Props) {
           <EventVenue
             label={e.venue}
             name={venue.name}
+            href={venueHref}
             text={venue.description ?? ''}
             notes={[
               ...(venue.howToGet ? [{ title: e.howToGet, text: venue.howToGet }] : []),

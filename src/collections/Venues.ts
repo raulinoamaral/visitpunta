@@ -23,6 +23,13 @@ export const Venues: CollectionConfig = {
     },
     { name: 'address', type: 'text', admin: { description: 'Dirección o referencia, para Google (datos estructurados).' } },
     {
+      name: 'page',
+      type: 'relationship',
+      relationTo: ['places', 'experiences'],
+      label: 'Ficha en la web',
+      admin: { description: 'Si el lugar ya tiene ficha (La Huella, MACA…), el nombre en los eventos lleva ahí.' },
+    },
+    {
       name: 'description',
       type: 'textarea',
       localized: true,

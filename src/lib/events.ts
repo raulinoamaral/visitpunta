@@ -12,6 +12,13 @@ export function eventDay(date: string) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Montevideo' }).format(new Date(date))
 }
 
+/** Our own page of the venue (a restaurant, a hotel, an experience), when it has one and it is published here */
+export function venuePageHref(venue: any, locale: Locale): string | undefined {
+  const page = venue?.page?.value
+  if (!page || typeof page !== 'object' || !page.slug || !page.published) return undefined
+  return localePath(locale, page.slug)
+}
+
 /** Where a click on the event goes: its page, its note, or the tickets while it has neither */
 export function eventHref(event: any, locale: Locale): { href: string; external: boolean } {
   if (event.hasPage) return { href: localePath(locale, event.slug), external: false }
@@ -34,27 +41,30 @@ export function ticketsLink(url: string) {
 export function toAgendaEvent(event: any, locale: Locale): AgendaEvent {
   const venue = typeof event.venue === 'object' ? event.venue : null
   const { href, external } = eventHref(event, locale)
+  // With no page, note or tickets there is nowhere to go: the entry is plain text
+  const nowhere = !external && href === localePath(locale, 'agenda')
   return {
     id: String(event.id),
     date: eventDay(event.date),
+    ...(event.endDate && { endDate: eventDay(event.endDate) }),
     time: event.startTime || undefined,
     title: event.title,
     venue: venue?.name ?? '',
     zone: venue?.zone || undefined,
     type: event.type,
-    href: external ? ticketsLink(href) : href,
+    href: nowhere ? '' : external ? ticketsLink(href) : href,
     external,
     status: event.status,
   }
 }
 
-/** Published events from today on (Uruguay time), in date order */
+/** Published events that are still on from today (Uruguay time), in date order */
 export async function upcomingEvents(payload: Payload, locale: Locale, limit = 300) {
   const today = todayInUruguay()
   const { docs } = await payload.find({
     collection: 'events',
     locale,
-    where: { and: [PUBLISHED, { date: { greater_than_equal: `${today}T00:00:00.000Z` } }, { status: { not_equals: EVENT_STATUS.CANCELLED } }] },
+    where: { and: [PUBLISHED, { or: [{ date: { greater_than_equal: `${today}T00:00:00.000Z` } }, { endDate: { greater_than_equal: `${today}T00:00:00.000Z` } }] }, { status: { not_equals: EVENT_STATUS.CANCELLED } }] },
     sort: 'date',
     depth: 1,
     limit,
@@ -62,10 +72,17 @@ export async function upcomingEvents(payload: Payload, locale: Locale, limit = 3
   return docs
 }
 
-/** Start and end as ISO dates with Uruguay's offset; an end time earlier than the start falls on the next day */
+/**
+ * Start and end as ISO dates with Uruguay's offset; an end time earlier than the start falls on the
+ * next day. Events of several days end on their last day.
+ */
 export function eventTimes(event: any) {
   const day = eventDay(event.date)
   const start = event.startTime ? `${day}T${event.startTime}:00-03:00` : day
+  if (event.endDate) {
+    const last = eventDay(event.endDate)
+    return { start, end: event.endTime ? `${last}T${event.endTime}:00-03:00` : last }
+  }
   if (!event.endTime || !event.startTime) return { start, end: undefined }
   const endDay = event.endTime <= event.startTime ? new Date(new Date(`${day}T12:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10) : day
   return { start, end: `${endDay}T${event.endTime}:00-03:00` }
@@ -97,6 +114,7 @@ export function eventSchema(event: any, locale: Locale) {
     location: {
       '@type': 'Place',
       name: venue?.name,
+      ...(venuePageHref(venue, locale) && { url: pageUrl(locale, venue.page.value.slug) }),
       address: {
         '@type': 'PostalAddress',
         streetAddress: venue?.address || undefined,

@@ -8,6 +8,7 @@ import * as migration_20261125_004141_placements from './20261125_004141_placeme
 import * as migration_20261125_011134_remove_old_featuring from './20261125_011134_remove_old_featuring';
 import * as migration_20261207_032859_instagram_container from './20261207_032859_instagram_container';
 import * as migration_20261210_172021_events_agenda from './20261210_172021_events_agenda';
+import * as migration_20261211_092027_events_end_date_venue_page from './20261211_092027_events_end_date_venue_page';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261210_172021_events_agenda.up,
     down: migration_20261210_172021_events_agenda.down,
-    name: '20261210_172021_events_agenda'
+    name: '20261210_172021_events_agenda',
+  },
+  {
+    up: migration_20261211_092027_events_end_date_venue_page.up,
+    down: migration_20261211_092027_events_end_date_venue_page.down,
+    name: '20261211_092027_events_end_date_venue_page'
   },
 ];

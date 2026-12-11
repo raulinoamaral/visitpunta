@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Section from '@/components/sections/Section'
 import SectionHead from '@/components/sections/SectionHead'
-import { dayOf, todayInUruguay, type AgendaEvent } from './types'
+import { dayOf, lastDay, todayInUruguay, type AgendaEvent } from './types'
 import styles from './HomeAgenda.module.css'
 
 type Props = {
@@ -22,12 +22,14 @@ export default function HomeAgenda({ events, agendaHref, labels, lang, last }: P
   const today = todayInUruguay()
   const inAWeek = new Date(dayOf(today).getTime() + 6 * 86400000).toISOString().slice(0, 10)
   const byDay = new Map<string, AgendaEvent>()
-  for (const event of [...events].sort((a, b) => a.date.localeCompare(b.date))) {
-    if (event.date >= today && !byDay.has(event.date)) byDay.set(event.date, event)
+  // An event that has already started and lasts several days counts for today
+  const shownDay = (event: AgendaEvent) => (event.date < today ? today : event.date)
+  for (const event of [...events].sort((a, b) => shownDay(a).localeCompare(shownDay(b)))) {
+    if (lastDay(event) >= today && !byDay.has(shownDay(event))) byDay.set(shownDay(event), event)
   }
   const next = [...byDay.values()].slice(0, 4)
   if (next.length === 0) return null
-  const thisWeek = next.every((event) => event.date <= inAWeek)
+  const thisWeek = next.every((event) => shownDay(event) <= inAWeek)
   const weekday = new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' })
   const month = new Intl.DateTimeFormat(lang, { month: 'long', timeZone: 'UTC' })
 
@@ -36,10 +38,11 @@ export default function HomeAgenda({ events, agendaHref, labels, lang, last }: P
       <SectionHead title={thisWeek ? labels.titleWeek : labels.title} line={labels.line} link={{ href: agendaHref, label: labels.more }} />
       <ol className={styles.row}>
         {next.map((event) => {
-          const day = dayOf(event.date)
+          const date = shownDay(event)
+          const day = dayOf(date)
           const content = (
             <>
-              <span className={styles.number}>{Number(event.date.slice(8))}</span>
+              <span className={styles.number}>{Number(date.slice(8))}</span>
               <span className={styles.when}>
                 {weekday.format(day)} · {month.format(day)}
               </span>
@@ -48,8 +51,10 @@ export default function HomeAgenda({ events, agendaHref, labels, lang, last }: P
             </>
           )
           return (
-            <li key={event.id}>
-              {event.external ? (
+            <li key={date}>
+              {!event.href ? (
+                <div className={styles.item}>{content}</div>
+              ) : event.external ? (
                 <a href={event.href} target="_blank" rel="noopener" className={styles.item}>
                   {content}
                 </a>

@@ -144,8 +144,8 @@
   white-space: nowrap;
 }
 
-.entry:hover .title,
-.entry:hover .type {
+.entry[href]:hover .title,
+.entry[href]:hover .type {
   color: var(--color-pink);
 }
 
